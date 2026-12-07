@@ -1,0 +1,124 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unmatched reads and writes
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCircuit(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 60 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 200)) &&
+             data.category in ['RESIDENTIAL', 'INDUSTRIAL', 'SANDBOX'] &&
+             data.componentCount is int &&
+             data.componentCount >= 0 &&
+             data.componentCount <= 50 &&
+             data.wireCount is int &&
+             data.wireCount >= 0 &&
+             data.wireCount <= 150 &&
+             data.components is list &&
+             data.components.size() <= 50 &&
+             (data.components.size() == 0 || data.components[0] is map) &&
+             data.wires is list &&
+             data.wires.size() <= 150 &&
+             (data.wires.size() == 0 || data.wires[0] is map);
+    }
+
+    function isValidLabProgress(data) {
+      return data.userId is string &&
+             data.userId == request.auth.uid &&
+             data.labId is string &&
+             data.labId.size() >= 1 &&
+             data.labId.size() <= 64 &&
+             data.labId.matches('^[a-zA-Z0-9_\\-]+$') &&
+             data.completed is bool &&
+             data.score is int &&
+             data.score >= 0 &&
+             data.score <= 100 &&
+             data.attempts is int &&
+             data.attempts >= 1 &&
+             data.attempts <= 1000;
+    }
+
+    match /users/{userId}/circuits/{circuitId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(circuitId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(circuitId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'category', 'componentCount', 'wireCount', 'components', 'wires', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'description', 'category', 'componentCount', 'wireCount', 'components', 'wires', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidCircuit(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidCircuit(incoming()) &&
+                       isValidId(circuitId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'componentCount', 'wireCount', 'components', 'wires', 'updatedAt']);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(circuitId);
+    }
+
+    match /users/{userId}/labProgress/{labId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(labId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       request.auth.uid == userId &&
+                       isValidId(labId) &&
+                       incoming().labId == labId &&
+                       incoming().keys().hasAll(['userId', 'labId', 'completed', 'score', 'attempts', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'labId', 'completed', 'score', 'attempts', 'createdAt', 'updatedAt']) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidLabProgress(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidLabProgress(incoming()) &&
+                       isValidId(labId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().labId == existing().labId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'score', 'attempts', 'updatedAt']);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(labId);
+    }
+  }
+}

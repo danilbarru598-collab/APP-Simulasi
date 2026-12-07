@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "CircuitComponentItem": {
+      "title": "CircuitComponentItem",
+      "description": "A single electrical component placed on the wiring panel.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "label": { "type": "string" },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "isOn": { "type": "boolean" }
+      },
+      "required": ["id", "type", "label", "x", "y"]
+    },
+    "WireConnectionItem": {
+      "title": "WireConnectionItem",
+      "description": "An insulated cable connecting two component terminals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "fromComponentId": { "type": "string" },
+        "fromTerminalId": { "type": "string" },
+        "toComponentId": { "type": "string" },
+        "toTerminalId": { "type": "string" },
+        "colorType": { "type": "string" }
+      },
+      "required": ["id", "fromComponentId", "fromTerminalId", "toComponentId", "toTerminalId", "colorType"]
+    },
+    "SavedCircuit": {
+      "title": "SavedCircuit",
+      "description": "A user-created electrical wiring schematic and component layout.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Circuit title (1-60 chars)." },
+        "description": { "type": "string", "description": "Optional notes (max 200 chars)." },
+        "category": { "type": "string", "enum": ["RESIDENTIAL", "INDUSTRIAL", "SANDBOX"] },
+        "componentCount": { "type": "integer" },
+        "wireCount": { "type": "integer" },
+        "components": { "type": "array", "description": "List of placed electrical components (max 50)." },
+        "wires": { "type": "array", "description": "List of wire connections between terminals (max 150)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "category", "componentCount", "wireCount", "components", "wires", "createdAt", "updatedAt"]
+    },
+    "LabProgress": {
+      "title": "LabProgress",
+      "description": "Completion record and score for an electrical wiring training lab.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "labId": { "type": "string", "description": "Training lab identifier." },
+        "completed": { "type": "boolean" },
+        "score": { "type": "integer" },
+        "attempts": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp set via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp updated via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "labId", "completed", "score", "attempts", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/circuits/{circuitId}": {
+      "schema": { "$ref": "#/entities/SavedCircuit" },
+      "description": "Per-user saved electrical wiring schematics."
+    },
+    "/users/{userId}/labProgress/{labId}": {
+      "schema": { "$ref": "#/entities/LabProgress" },
+      "description": "Per-user training lab completion and scoring records."
+    }
+  }
+}

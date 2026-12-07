@@ -1,0 +1,6 @@
+{
+  "name": "SimuKabel",
+  "description": "Simulator instalasi kabel listrik dan rangkaian kontrol industri interaktif dengan simulasi tegangan dan arus real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
